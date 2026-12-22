@@ -1,0 +1,71 @@
+{
+  "schema": "scribed.operator.v2",
+  "pair_count": 0,
+  "features": [
+    "pack_density",
+    "causal_density",
+    "primitive_density",
+    "slop_load",
+    "self_sabotage",
+    "anchor_index",
+    "receipt_density",
+    "cadence_var",
+    "joiner_flow"
+  ],
+  "weights": {
+    "pack_density": 1.2,
+    "causal_density": 0.45,
+    "primitive_density": 0.45,
+    "slop_load": 1.5,
+    "self_sabotage": 2.0,
+    "anchor_index": 0.8,
+    "receipt_density": 0.45,
+    "cadence_var": 0.15,
+    "joiner_flow": 2.0
+  },
+  "centroid_before": {
+    "pack_density": 0.0,
+    "causal_density": 0.0,
+    "primitive_density": 0.0,
+    "slop_load": 0.0,
+    "self_sabotage": 0.0,
+    "anchor_index": 0.0,
+    "receipt_density": 0.0,
+    "cadence_var": 0.0,
+    "joiner_flow": 0.0
+  },
+  "centroid_after": {
+    "pack_density": 0.0,
+    "causal_density": 0.0,
+    "primitive_density": 0.0,
+    "slop_load": 0.0,
+    "self_sabotage": 0.0,
+    "anchor_index": 0.0,
+    "receipt_density": 0.0,
+    "cadence_var": 0.0,
+    "joiner_flow": 0.0
+  },
+  "centroid_delta": {
+    "pack_density": 0.0,
+    "causal_density": 0.0,
+    "primitive_density": 0.0,
+    "slop_load": 0.0,
+    "self_sabotage": 0.0,
+    "anchor_index": 0.0,
+    "receipt_density": 0.0,
+    "cadence_var": 0.0,
+    "joiner_flow": 0.0
+  },
+  "target": {
+    "pack_density": 2.0,
+    "causal_density": 0.0,
+    "primitive_density": 0.0,
+    "slop_load": 0.0,
+    "self_sabotage": 0.0,
+    "anchor_index": 0.0,
+    "receipt_density": 0.0,
+    "cadence_var": 0.0,
+    "joiner_flow": 0.0
+  },
+  "pairs": []
+}

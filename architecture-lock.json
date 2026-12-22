@@ -1,0 +1,30 @@
+{
+  "schema": "colony.architecture_lock.v1",
+  "repo": "colonytech/scribed",
+  "enforce_cavity_confinement": true,
+  "lean_spec": {
+    "require_lean_first": true,
+    "toolchain": "leanprover/lean4:v4.35.0",
+    "root": "proofs/lean",
+    "required_files": [
+      "jolt_spec.lean",
+      "cavity_core.lean"
+    ],
+    "required_theorems": [
+      "pass_h_involution_exact",
+      "list_tail_undo_not_injective",
+      "overwrite_store_not_injective",
+      "decoupled_generation_breaks_confinement"
+    ],
+    "allowed_axioms": [
+      "propext",
+      "Classical.choice",
+      "Quot.sound"
+    ]
+  },
+  "min_zero_import_wasm": 0,
+  "mandatory_native_symbols": [],
+  "forbidden_patterns": [
+    "\\bforce(?:Js)?Fallback\\b"
+  ]
+}

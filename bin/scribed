@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+set -eu
+SELF="$0"
+while [ -L "$SELF" ]; do
+  TARGET="$(readlink "$SELF")"
+  case "$TARGET" in
+    /*) SELF="$TARGET" ;;
+    *)  SELF="$(dirname -- "$SELF")/$TARGET" ;;
+  esac
+done
+ROOT="$(CDPATH= cd -- "$(dirname -- "$SELF")/.." && pwd)"
+export PYTHONPATH="${ROOT}:${PYTHONPATH:-}"
+
+if [ -n "${SCRIBED_PYTHON:-}" ] && [ -x "${SCRIBED_PYTHON}" ]; then
+  PY="${SCRIBED_PYTHON}"
+else
+  PY=""
+  for cand in \
+    /opt/homebrew/bin/python3.13 \
+    /opt/homebrew/bin/python3.12 \
+    /opt/homebrew/bin/python3.11 \
+    /opt/homebrew/bin/python3.10 \
+    /usr/local/bin/python3.12 \
+    /usr/local/bin/python3.11 \
+    python3.13 python3.12 python3.11 python3.10 python3
+  do
+    if command -v "$cand" >/dev/null 2>&1; then
+      if "$cand" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 10) else 1)' 2>/dev/null; then
+        PY="$cand"
+        break
+      fi
+    fi
+  done
+  [ -n "$PY" ] || PY="python3"
+fi
+
+exec "$PY" -m scribed.cli "$@"

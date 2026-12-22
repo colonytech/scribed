@@ -1,0 +1,8 @@
+{
+  "schema": "scribed.ranker.untrained.v1",
+  "trained": false,
+  "word": {},
+  "char": {},
+  "sty_coef": [],
+  "intercept": 0.0
+}

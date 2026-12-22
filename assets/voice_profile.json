@@ -1,0 +1,12 @@
+{
+  "schema": "scribed.voice.untrained.v1",
+  "trained": false,
+  "vocab": [],
+  "mean": [],
+  "sd": [],
+  "his_z": [],
+  "his_lens": [],
+  "his_opens": {},
+  "his_words": 0,
+  "model_words": 0
+}

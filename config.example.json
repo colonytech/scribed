@@ -1,0 +1,13 @@
+{
+  "meter_proxy_url": "",
+  "substack_pub": "your-publication-subdomain",
+  "scan_draft_id": 0,
+  "session_path": "~/.config/scribed/substack_session.json",
+  "ranker_model_path": "./assets/ranker_model.json",
+  "operator_profile_path": "./assets/operator-profile.json",
+  "voice_path": "./assets/voice.md",
+  "default_model": "your-generator-model",
+  "rescue_model": "your-rescue-model",
+  "default_bar": 94,
+  "default_floor": 85
+}

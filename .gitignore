@@ -1,0 +1,18 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+dist/
+build/
+*.egg-info/
+.DS_Store
+config.json
+substack-session.json
+*.log
+
+# Local receipts, sessions, and scanner scratch
+scanner/log.tsv
+scanner/_clip_*.html
+upload_cache.json
+stage-receipt-*.json
+*.session.json
