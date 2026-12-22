@@ -16,7 +16,7 @@ The installer links `bin/scribed` into `~/.local/bin` and creates `~/.config/scr
 
     scribed gate draft.md --source source.md --json
 
-The receipt records lint, a nine-coordinate edit operator, local ranker, exact fact comparison, and a cadence scan. A configured, reachable cadence service is required for a live gate. Its score is recorded as a reference signal; a lower score alone does not fail a draft that clears the other checks. The source and protected-line checks compare exact text and numbers. Review the underlying evidence before publication.
+The receipt records lint, a nine-coordinate edit operator, local ranker, exact fact comparison, and a cadence scan. The live gate requires a reading from the configured cadence service. It records the score for comparison. A draft that passes the other checks can pass with a lower score. The source and protected-line checks compare exact text and numbers. Review the underlying evidence before publication.
 
 Set `SCRIBE_METER_PROXY_URL=127.0.0.1:8789` for a proxy you control, or set `substack_pub`, `scan_draft_id`, and local session credentials in your own configuration. Run `scribed proxy` on the machine that holds the upstream session. The proxy binds to loopback by default. Put secrets in `~/.config/scribed` or your secret loader, never in this repo. See `config.example.json`.
 
