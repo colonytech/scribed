@@ -119,12 +119,7 @@ def valid_candidate(cand: str, orig: str, lowercase_brands=None) -> bool:
             return False
     if "\u2014" in cand:
         return False
-    brands = lowercase_brands or [b.strip() for b in os.environ.get("SCRIBE_BRAND_LOWERCASE", "").split(",") if b.strip()]
-    for b in brands:
-        cap = b[0].upper() + b[1:]
-        if re.search(rf"(?<![A-Za-z0-9/._-]){re.escape(cap)}\b", cand):
-            return False
-    return True
+    return not lint.brand_case_hits(cand, lowercase_brands)
 
 
 def _extract_json(text: str) -> dict:

@@ -58,15 +58,22 @@ def cmd_doctor(_args):
 
 def cmd_gate(args):
     """Mandatory company pre-publish gate (`scribed.gate.v1`) via `scribed.gate.evaluate_gate`."""
-    passed, receipt = gate.evaluate_gate(
-        args.file,
-        source_path=args.source,
-        fixed_path=args.fixed,
-        model_path=args.model,
-        max_residual=args.max_residual,
-        bar=args.bar,
-        draft_id=args.draft_id,
-    )
+    try:
+        passed, receipt = gate.evaluate_gate(
+            args.file,
+            source_path=args.source,
+            fixed_path=args.fixed,
+            title_fields_path=args.title_fields,
+            model_path=args.model,
+            max_residual=args.max_residual,
+            bar=args.bar,
+            draft_id=args.draft_id,
+            airblender=args.airblender,
+            surface=args.surface,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"scribed gate: {exc}", file=sys.stderr)
+        return 1
     if args.json:
         print(json.dumps(receipt, indent=2, ensure_ascii=False))
     else:
@@ -121,15 +128,23 @@ def main(argv=None):
     p_gate.add_argument("file")
     p_gate.add_argument("--source", default=None, help="source facts file for exact factdiff audit")
     p_gate.add_argument("--fixed", default=None, help="newline-separated protected lines")
+    p_gate.add_argument("--title-fields", help="json manifest of exact publication title lines")
     p_gate.add_argument("--model", default=None, help="override ranker_model.pkl path")
     p_gate.add_argument("--max-residual", type=float, default=None, help="optional max operator distance threshold")
     p_gate.add_argument("--meter", action="store_true", help="compatibility flag")
     p_gate.add_argument("--draft-id", type=int, default=None)
     p_gate.add_argument("--bar", type=int, default=config.default_meter_bar(), help="score threshold")
+    p_gate.add_argument("--airblender", action="store_true", help="enforce the-last-airblender lowercase heading/lead, emoji, and surface checks")
+    p_gate.add_argument("--surface", choices=("auto", "readme", "doc", "description", "agent"), default="auto", help="publishing surface for airblender checks")
     p_gate.add_argument("--json", action="store_true", help="emit machine-readable SHA-256 gate receipt")
 
-    p_lint = sub.add_parser("lint", help="flag slop, frames, hedges, em-dashes, brand case")
-    p_lint.add_argument("files", nargs="+")
+    p_lint = sub.add_parser("lint", help="flag slop, frames, hedges, em-dashes, first-person, badge walls, brand case, and airblender drift")
+    p_lint.add_argument("files", nargs="*")
+    p_lint.add_argument("--title-fields", help="json manifest of exact title lines for one file")
+    p_lint.add_argument("--airblender", action="store_true", help="enforce the-last-airblender lowercase heading/lead, emoji, and surface checks")
+    p_lint.add_argument("--surface", choices=("auto", "readme", "doc", "description", "agent"), default="auto", help="publishing surface for airblender checks")
+    p_lint.add_argument("--description", default=None, help="lint a repository about description string directly")
+    p_lint.add_argument("--json", action="store_true", help="emit JSON lint output")
 
     p_ov = sub.add_parser("overlap", help="measure lifted word runs against reference corpus")
     p_ov.add_argument("file")
@@ -197,14 +212,50 @@ def main(argv=None):
         sys.exit(cmd_gate(args))
 
     if args.cmd == "lint":
+        if not args.files and args.description is None:
+            p_lint.error("pass one or more files or --description TEXT")
+        if args.title_fields and (len(args.files) != 1 or args.description is not None):
+            p_lint.error("--title-fields takes one draft file")
         rc = 0
-        for f in args.files:
-            res = lint.lint_text(open(f, encoding="utf-8").read())
-            for h in res["hits"]:
-                print(f"{os.path.basename(f)}:{h['line']}: {'; '.join(h['flags'])}\n    {h['sentence']}")
-            print(f"{res['flagged']} of {res['total']} sentences flagged  {os.path.basename(f)}")
+        json_results = []
+        if args.description is not None:
+            surf = "description" if args.surface == "auto" else args.surface
+            res = lint.lint_text(
+                args.description,
+                airblender=args.airblender,
+                surface=surf,
+            )
+            if args.json:
+                json_results.append({"target": "<description>", **res})
+            else:
+                for h in res["hits"]:
+                    print(f"<description>:{h['line']}: {'; '.join(h['flags'])}\n    {h['sentence']}")
+                print(f"{res['flagged']} of {res['total']} sentences flagged  <description>")
             if res["flagged"] > 0:
                 rc = 1
+        for f in args.files:
+            try:
+                data = Path(f).read_bytes()
+                titles, _ = lint.load_title_fields(args.title_fields, data) if args.title_fields else ((), None)
+                surf = lint.resolve_surface(f, args.surface)
+                res = lint.lint_text(
+                    data.decode("utf-8"),
+                    title_lines=titles,
+                    airblender=args.airblender,
+                    surface=surf,
+                )
+            except (OSError, ValueError) as exc:
+                p_lint.error(str(exc))
+            if args.json:
+                json_results.append({"target": f, **res})
+            else:
+                for h in res["hits"]:
+                    print(f"{os.path.basename(f)}:{h['line']}: {'; '.join(h['flags'])}\n    {h['sentence']}")
+                print(f"{res['flagged']} of {res['total']} sentences flagged  {os.path.basename(f)}")
+            if res["flagged"] > 0:
+                rc = 1
+        if args.json:
+            print(json.dumps(json_results[0] if len(json_results) == 1 else json_results, indent=2, ensure_ascii=False))
         sys.exit(rc)
 
     if args.cmd == "overlap":
@@ -251,7 +302,10 @@ def main(argv=None):
     if args.cmd == "run":
         src_words = len(open(args.source, encoding="utf-8").read().split())
         use_short = args.short_mode or (not args.block_mode and src_words < 450)
-        test_offline = os.environ.get("SCRIBED_TEST_OFFLINE_METER", "").strip() == "1"
+        test_offline = (
+            os.environ.get("SCRIBED_TEST_OFFLINE_METER", "").strip() == "1"
+            or os.environ.get("COLONY_SCRIBE_TEST_OFFLINE_METER", "").strip() == "1"
+        )
         try:
             res = spaceship_ratchet.run_ratchet(
                 source_path=args.source,

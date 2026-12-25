@@ -1,9 +1,16 @@
-# Editorial method
+# editorial method
 
-Read the draft and the records it came from. Identify the exact claim, observed result, source, and open hypothesis. Preserve numbers, identifiers, citations, and protected passages.
+read the draft and the records behind it. identify the exact claim, observed result, source, and open hypothesis. preserve numbers, identifiers, citations, and protected passages.
 
-Edit a sentence in its paragraph. Compare each candidate in context, keep the clearest statement, and record why it stayed. Use `scribed lint FILE` to inspect suspect phrasing and `scribed operator score FILE` to inspect the nine-coordinate residual. Use these signals to choose edits. Check each factual statement against its source and confirm authorship with the author.
+edit a sentence in its paragraph. compare each candidate in context, keep the clearest statement, and record why it stayed. use `scribed lint FILE` (and `scribed lint --airblender FILE` for repository docs) to inspect suspect phrasing, first-person drift, and case drift, and `scribed operator score FILE` to inspect the nine-coordinate residual. check each factual statement against its source and confirm authorship with the author.
 
-Use `scribed revise start DIR DRAFT FACTS.json`, then `scribed revise review DIR CANDIDATE`. Keep a candidate with `scribed revise keep DIR CANDIDATE --facts-reviewed --reason "what improved"`. Finish with `scribed revise finish DIR --facts-reviewed --reason "why the piece is ready"`. The ledger keeps protected literals and the editor's decision.
+revision ledger workflow:
 
-For a full refinement loop, run `scribed run --source DRAFT.md --work-dir WORK` with a configured generator and cadence service. Read the final piece as one argument, then inspect its gate receipt and source record.
+```bash
+scribed revise start DIR DRAFT FACTS.json
+scribed revise review DIR CANDIDATE
+scribed revise keep DIR CANDIDATE --facts-reviewed --reason "what improved"
+scribed revise finish DIR --facts-reviewed --reason "why the piece is ready"
+```
+
+for a full refinement loop, run `scribed run --source DRAFT.md --work-dir WORK` with a configured generator and cadence service. read the final piece as one argument, then inspect its gate receipt and source record.

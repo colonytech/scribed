@@ -2,6 +2,7 @@
 """Zero-dependency smoke test verifying all scribed core algorithms, proxied cadence meter API, and mandatory gate."""
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import subprocess
@@ -67,7 +68,7 @@ def main() -> None:
         clean_long.write_text(
             "On Apple M1 Metal, softspace executes 4,194,304 cavities in 2.27 ms with 0 inversion errors. "
             "Because every interior step stays bijective, read, write, and memory share one coordinate slab with no erasure. "
-            "We ran the same build on our bench machine and checked every boundary record after rewinding the cavity back to its initial state. "
+            "The bench build ran the same kernel locally and checked every boundary record after rewinding the cavity back to its initial state. "
             "Every coordinate returned bit-exact with no drift and no leftover scratch buffers on disk. "
             "When an engineer inspects a trace on a local desk, the timing holds steady because the hot path never blocks on remote storage or external locks. "
             "That keeps the loop direct, repeatable, and small enough to audit from source without extra tooling.\n",
@@ -85,6 +86,86 @@ def main() -> None:
         r_slop = run_cli("lint", str(sloppy))
         assert r_slop.returncode != 0, f"sloppy lint should fail: {r_slop.stdout}"
         print("PASS lint (positive + negative control)")
+
+        # 3b. exact titles, proper names, code spelling, FIRST-PERSON, BADGE-WALL, and AIRBLENDER checks
+        offline_env = {"SCRIBED_TEST_OFFLINE_METER": "1"}
+        title = "pulsar: reversible state for the Age of Aquarius"
+        branded = Path(td) / "branded.txt"
+        branded.write_bytes((title + "\r\nThe code calls `Qbit.Run` on Apple silicon.\r\n").encode())
+        digest = hashlib.sha256(branded.read_bytes()).hexdigest()
+        manifest = Path(td) / "titles.json"
+        manifest.write_text(json.dumps({"sha256": digest, "titles": [{"line": 1, "text": title}]}))
+        brands_env = {"SCRIBE_BRAND_LOWERCASE": "pulsar,qbit,aquarius"}
+        assert run_cli("lint", str(branded), extra_env=brands_env).returncode == 1
+        assert run_cli("lint", str(branded), "--title-fields", str(manifest), extra_env=brands_env).returncode == 0
+        for value in ("# QBIT", "Pulsar", "`Qbit`", "Age of Aquarius and qBit"):
+            assert scribed.lint.lint_text(value, lowercase_brands=["pulsar", "qbit", "aquarius"])["flagged"], value
+        assert scribed.lint.lint_text("Age of Aquarius", lowercase_brands=["aquarius"])["flagged"] == 0
+        assert scribed.lint.lint_text("qbit: revolutionary approach", lowercase_brands=["qbit"], title_lines={1})["flagged"]
+        assert scribed.lint.lint_text("one result follows here", title_lines={1})["flagged"]
+        assert scribed.spaceship_ratchet.valid_candidate("Age of Aquarius", "Age of Aquarius", lowercase_brands=["aquarius"])
+        assert not scribed.spaceship_ratchet.valid_candidate("Qbit runs locally", "qbit runs locally", lowercase_brands=["qbit"])
+
+        for bad_fp in (
+            "We write a reversible law once.",
+            "we ship the grammar and prove return.",
+            "our bench machine checks every boundary.",
+            "the proof lets us recover state.",
+            "we're compiling both directions to c.",
+            "we've verified every boundary.",
+            "## our design",
+        ):
+            fp_res = scribed.lint.lint_text(bad_fp)
+            assert any("FIRST-PERSON" in fl for h in fp_res["hits"] for fl in h["flags"]), (bad_fp, fp_res)
+
+        safe_fp = (
+            "reversible law language in .glean. proves exact return.\n"
+            "runs in 12 us (us) at 0.5 us/frame under US patent 12345 with We = 10.\n"
+            'maxwell wrote "we may conceive of a fluid carrying our momentum to us".\n'
+            "> we hold quoted historical text in blockquotes.\n"
+            "calls `we_init(our_buf, us_time)` from https://example.com/we/our/us/path.\n"
+            "```c\n/* we keep our code comments inside fences for us */\n```\n"
+        )
+        assert scribed.lint.lint_text(safe_fp)["flagged"] == 0, scribed.lint.lint_text(safe_fp)
+        assert scribed.lint.lint_text("![ci](https://img.shields.io/badge/ci-pass-green)")["flagged"] == 1
+        assert scribed.lint.lint_text('<picture><img alt="glean" src="assets/mark.svg"></picture>')["flagged"] == 0
+
+        air_good = Path(td) / "README.md"
+        air_good.write_text(
+            "# the last airblender\n\n"
+            "blender camera flight with an xbox controller (🜘lmtlssss🜐, colony.technology).\n\n"
+            "## install\n\n"
+            "inspect first:\n\n"
+            "```bash\n"
+            "BLENDER=/usr/bin/blender last-airblender doctor\n"
+            "```\n\n"
+            "creates `AirBlender_Cam_###` at https://doi.org/10.5281/zenodo.25633004 for Age of Aquarius.\n\n"
+            "Plate I. Measured cavity return across 4,096 grains.\n",
+            encoding="utf-8",
+        )
+        assert run_cli("lint", "--airblender", str(air_good)).returncode == 0
+        assert run_cli("gate", "--airblender", str(air_good), "--json", extra_env=offline_env).returncode == 0
+        assert run_cli(
+            "lint", "--airblender", "--description",
+            "reversible law language in .glean. proves exact return and compiles both directions to c."
+        ).returncode == 0
+        assert run_cli("lint", "--airblender", "--description", "We write a reversible law once.").returncode == 1
+        assert run_cli("lint", "--airblender", "--description", "Reversible law language in .glean.").returncode == 1
+
+        air_bad = Path(td) / "BAD_README.md"
+        air_bad.write_text(
+            "# Quickstart Guide\n\n"
+            "The tool launches fast 🚀.\n\n"
+            "## agent note\n\n"
+            "note for automated reviewers.\n",
+            encoding="utf-8",
+        )
+        bad_air_res = scribed.lint.audit_airblender(air_bad.read_text(encoding="utf-8"), surface="readme")
+        bad_tags = {fl.split()[0] for h in bad_air_res["hits"] for fl in h["flags"]}
+        assert {"REPO-CASE-HEADING", "REPO-CASE-LEAD", "EMOJI", "AGENT-SURFACE"} <= bad_tags, bad_air_res
+        agents_ok = scribed.lint.audit_airblender("## agent note\n\nverified benchmark receipts.\n", surface="agent")
+        assert agents_ok["flagged"] == 0, agents_ok
+        print("PASS titles, first-person, badge-wall, and airblender/repo-case rules")
 
         # 4. factdiff
         r_fd = run_cli("factdiff", str(src), str(clean))

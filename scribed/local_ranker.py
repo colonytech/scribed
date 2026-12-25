@@ -118,9 +118,8 @@ def _predict_json_model(text: str, model: dict, st: dict) -> float:
     return 1.0 / (1.0 + math.exp(-z))
 
 
-def heuristic_score(text: str, source_text=None, fixed_lines=None, lowercase_brands=None) -> dict:
-    brands = lowercase_brands if lowercase_brands is not None else config.colony_lowercase_brands()
-    lres = lint.lint_text(text, lowercase_brands=brands)
+def heuristic_score(text: str, source_text=None, fixed_lines=None, lowercase_brands=None, *, lint_result=None) -> dict:
+    lres = lint_result if lint_result is not None else lint.lint_text(text, lowercase_brands=lowercase_brands)
     st = stylometry(text)
     fok = True
     fdetail = "skipped"
@@ -174,12 +173,13 @@ def load_model(model_path: str | Path | None = None):
         return None
 
 
-def score_candidate(text: str, model_bundle=None, source_text=None, fixed_lines=None, lowercase_brands=None) -> dict:
+def score_candidate(text: str, model_bundle=None, source_text=None, fixed_lines=None, lowercase_brands=None, *, lint_result=None) -> dict:
     base = heuristic_score(
         text,
         source_text=source_text,
         fixed_lines=fixed_lines,
         lowercase_brands=lowercase_brands,
+        lint_result=lint_result,
     )
     bundle = model_bundle if model_bundle is not None else load_model()
     if bundle is None:

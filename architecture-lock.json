@@ -8,13 +8,20 @@
     "root": "proofs/lean",
     "required_files": [
       "jolt_spec.lean",
-      "cavity_core.lean"
+      "cavity_core.lean",
+      "model.lean"
     ],
     "required_theorems": [
       "pass_h_involution_exact",
       "list_tail_undo_not_injective",
       "overwrite_store_not_injective",
-      "decoupled_generation_breaks_confinement"
+      "decoupled_generation_breaks_confinement",
+      "verified_title_preserves_phrase_frame",
+      "frame_without_verified_title",
+      "approved_case_is_preserved",
+      "unprotected_case_is_enforced",
+      "observation_preserves_state",
+      "observation_preserves_other_findings"
     ],
     "allowed_axioms": [
       "propext",

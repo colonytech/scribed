@@ -28,21 +28,33 @@ def evaluate_gate(
     *,
     source_path: str | Path | None = None,
     fixed_path: str | Path | None = None,
+    title_fields_path: str | Path | None = None,
     model_path: str | Path | None = None,
     max_residual: float | None = None,
     bar: int | None = None,
     draft_id: int | None = None,
     receipt_path: str | Path | None = None,
+    airblender: bool = False,
+    surface: str = "auto",
 ) -> tuple[bool, dict]:
     """Run all five mandatory checks and emit a SHA-256 `scribed.gate.v1` receipt."""
     target = Path(draft_path)
-    text = target.read_text(encoding="utf-8")
-    digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+    data = target.read_bytes()
+    text = data.decode("utf-8")
+    digest = hashlib.sha256(data).hexdigest()
+    title_lines, title_digest = lint.load_title_fields(title_fields_path, data) if title_fields_path else ((), None)
     brands = config.colony_lowercase_brands()
     target_bar = int(config.default_meter_bar() if bar is None else bar)
+    resolved_surface = lint.resolve_surface(target, surface)
 
     # 1. Lint check
-    lint_res = lint.lint_text(text, lowercase_brands=brands)
+    lint_res = lint.lint_text(
+        text,
+        lowercase_brands=brands,
+        title_lines=title_lines,
+        airblender=airblender,
+        surface=resolved_surface,
+    )
     lint_ok = lint_res["flagged"] == 0
 
     # 2. 9-coordinate discourse-edit operator check
@@ -66,6 +78,7 @@ def evaluate_gate(
         source_text=src_text,
         fixed_lines=fixed_lines,
         lowercase_brands=brands,
+        lint_result=lint_res,
     )
     rank_score = rank_res.get("rank_score", rank_res.get("score"))
     rank_ok = bool(rank_res.get("hard_pass", False))
@@ -80,7 +93,10 @@ def evaluate_gate(
     # 5. Live proxied editorial cadence meter — HARD-REQUIRED unless test-only offline flag is set
     meter_res = None
     meter_skipped_reason = None
-    test_offline = os.environ.get("SCRIBED_TEST_OFFLINE_METER", "").strip() == "1"
+    test_offline = (
+        os.environ.get("SCRIBED_TEST_OFFLINE_METER", "").strip() == "1"
+        or os.environ.get("COLONY_SCRIBE_TEST_OFFLINE_METER", "").strip() == "1"
+    )
     if test_offline:
         require_meter = False
         meter_ok = True
@@ -134,6 +150,13 @@ def evaluate_gate(
         },
     }
 
+    if title_digest:
+        receipt["checks"]["lint"]["title_fields_sha256"] = title_digest
+        receipt["checks"]["lint"]["title_lines"] = sorted(title_lines)
+    if airblender:
+        receipt["checks"]["lint"]["airblender"] = True
+        receipt["checks"]["lint"]["surface"] = resolved_surface
+
     if receipt_path:
         out_p = Path(receipt_path)
         out_p.parent.mkdir(parents=True, exist_ok=True)
@@ -147,7 +170,9 @@ def run_gate(
     *,
     source_path: str | None = None,
     fixed_path: str | None = None,
-    surface: str = "publication",
+    title_fields_path: str | None = None,
+    surface: str = "auto",
+    airblender: bool = False,
     run_cadence_meter: bool = True,
     run_pangram: bool = False,
     draft_id: int | None = None,
@@ -155,12 +180,15 @@ def run_gate(
     receipt_path: str | None = None,
 ) -> tuple[bool, dict]:
     """Unified wrapper delegating directly to `evaluate_gate` (`scribed.gate.v1`)."""
-    del surface, run_cadence_meter, run_pangram
+    del run_cadence_meter, run_pangram
     return evaluate_gate(
         draft_path,
         source_path=source_path,
         fixed_path=fixed_path,
+        title_fields_path=title_fields_path,
         bar=bar,
         draft_id=draft_id,
         receipt_path=receipt_path,
+        airblender=airblender,
+        surface=surface,
     )

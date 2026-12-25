@@ -1,35 +1,77 @@
 # scribed
 
-Recursive editorial engine and publication gate. The CLI checks a draft against source facts and protected lines, records a SHA-256 receipt, and can refine candidates with Spaceship. It also provides a local cadence proxy and optional Substack draft staging.
+recursive editorial engine and publication gate.
 
-## Install
+checks a draft against source facts and protected lines, records a sha-256 receipt, enforces airblender prose hygiene, and refines candidates with spaceship. includes a loopback cadence proxy and optional substack draft staging.
 
-From a clean clone, run:
+```text
+SCRIBED
+──────────────────────────────────────────────────────────────
 
-    bash install.sh
-    scribed doctor
-    python3 tests/test_smoke.py
+draft + source  ──►  lint + edit operator + ranker + factdiff
+                                       │
+                                       ├─ loopback cadence proxy
+                                       └─ sha-256 gate receipt
+```
 
-The installer links `bin/scribed` into `~/.local/bin` and creates `~/.config/scribed/config.json` with local asset paths. Add that bin directory to your shell path if needed. Python 3.10 or newer is required. The core has no third-party Python dependencies.
+## install
 
-## Gate
+from a clean clone:
 
-    scribed gate draft.md --source source.md --json
+```bash
+bash install.sh
+scribed doctor
+python3 tests/test_smoke.py
+```
 
-The receipt records lint, a nine-coordinate edit operator, local ranker, exact fact comparison, and a cadence scan. The live gate requires a reading from the configured cadence service. It records the score for comparison. A draft that passes the other checks can pass with a lower score. The source and protected-line checks compare exact text and numbers. Review the underlying evidence before publication.
+the installer links `bin/scribed` into `~/.local/bin` and creates `~/.config/scribed/config.json` with local asset paths. add `~/.local/bin` to `PATH` if needed. requires python 3.10 or newer with zero third-party core dependencies.
 
-Set `SCRIBE_METER_PROXY_URL=127.0.0.1:8789` for a proxy you control, or set `substack_pub`, `scan_draft_id`, and local session credentials in your own configuration. Run `scribed proxy` on the machine that holds the upstream session. The proxy binds to loopback by default. Put secrets in `~/.config/scribed` or your secret loader, never in this repo. See `config.example.json`.
+## gate
 
-## Engine
+```bash
+scribed gate draft.md --source source.md --json
+```
 
-`scribed run --source draft.md --work-dir ./work` runs the Spaceship refinement loop with semantic graph reconstruction, protected facts, candidate ranking, and cadence feedback. Set `SCRIBE_GENERATOR_CMD` to an installed generator CLI. `scribed revise` keeps a reviewed revision ledger. `scribed operator learn` fits a profile from your own before/after pairs.
+the receipt records lint, a nine-coordinate edit operator, local ranker, exact fact comparison, and a cadence scan. the live gate requires a reading from the configured cadence service and records the score for comparison. a draft that passes the other checks can pass with a lower score. source and protected-line checks compare exact text and numbers.
 
-The asset slots for the local ranker, voice distance, and cadence surrogate contain explicit untrained defaults. A fresh clone uses deterministic lint, fact comparison, operator checks, and heuristic ranking. Train or supply your own profiles through `SCRIBE_RANKER_MODEL`, `SCRIBE_OPERATOR_PROFILE`, `SCRIBE_VOICE_PROFILE`, and `SCRIBE_METER_MODEL`. Use `SCRIBE_BRANDS_PATH` for your own required brand casing. No writing corpus, service session, or fitted author weights are published here.
+set `SCRIBE_METER_PROXY_URL=127.0.0.1:8789` for a proxy under local control, or set `substack_pub`, `scan_draft_id`, and local session credentials in private config. run `scribed proxy` on the machine that holds the upstream session. the proxy binds to loopback by default. store secrets in `~/.config/scribed` or a secret loader, never in git. see `config.example.json`.
 
-## Layout
+## lint and airblender canon
 
-`scribed/` contains the engine and CLI. `assets/` holds user-replaceable profile slots and the mark. `scanner/` has an optional Mac browser scanner. `proofs/lean/` contains the architecture proofs. `docs/` records the method and gate policy. `tests/test_smoke.py` runs an offline gate and a local proxy round trip.
+```bash
+scribed lint draft.md
+scribed lint --airblender README.md
+scribed lint --airblender --description "concise lowercase repository description."
+scribed gate --airblender README.md --json
+```
 
-The mark is in assets/mark.svg. The repo image is in assets/social-preview.png and the avatar is in assets/avatar.png.
+default `scribed lint` enforces slop, frame, hedge, em-dash, `FIRST-PERSON` (zero `we`, `our`, `us`, `we're`, `we've` outside code, urls, and quoted citations), `BADGE-WALL`, and `BRAND-CASE` rules. adding `--airblender` enforces lowercase headings (`REPO-CASE-HEADING`), lowercase leads (`REPO-CASE-LEAD`), zero emojis (`EMOJI`), and surface separation (`AGENT-SURFACE` on front-page readmes). pass `--title-fields titles.json` to preserve verified publication titles bound by sha-256.
 
-MIT licensed. See `LICENSE`.
+## engine
+
+```bash
+scribed run --source draft.md --work-dir ./work
+scribed revise start ./work draft.md FACTS.json
+scribed operator learn
+```
+
+`scribed run` executes the spaceship refinement loop with semantic graph reconstruction, protected facts, candidate ranking, and cadence feedback. set `SCRIBE_GENERATOR_CMD` to an installed generator cli. `scribed revise` keeps a reviewed revision ledger. `scribed operator learn` fits a profile from local before/after pairs.
+
+the asset slots for the local ranker, voice distance, and cadence surrogate contain explicit untrained defaults. a fresh clone uses deterministic lint, fact comparison, operator checks, and heuristic ranking. supply trained profiles through `SCRIBE_RANKER_MODEL`, `SCRIBE_OPERATOR_PROFILE`, `SCRIBE_VOICE_PROFILE`, and `SCRIBE_METER_MODEL`, and brand rules through `SCRIBE_BRANDS_PATH`. no writing corpus, service session, or fitted author weights are published in this repository.
+
+## layout
+
+```text
+path           role
+──────────────────────────────────────────────────────────────
+scribed/       engine and cli
+assets/        user-replaceable profile slots and mark
+scanner/       optional mac browser scanner
+proofs/lean/   lean 4 architecture and editorial-policy proofs
+docs/          method, rules, evidence, and gate policy
+tests/         offline gate, lint, and proxy smoke suite
+```
+
+mark files live at `assets/mark.svg` and `assets/mark-dark.svg`, repository preview at `assets/social-preview.png`, and avatar at `assets/avatar.png`.
+
+mit licensed. see `LICENSE`.

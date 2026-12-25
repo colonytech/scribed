@@ -64,17 +64,24 @@ def resolve_profile(filename: str, env_key: str, cfg_key: str) -> Path:
     return config_dir() / filename
 
 
-def colony_lowercase_brands() -> list[str]:
+def brand_profile() -> dict:
     p = resolve_profile("colony-brands.json", "SCRIBE_BRANDS_PATH", "brands_path")
     if p.is_file():
         try:
             data = json.loads(p.read_text(encoding="utf-8"))
-            items = data.get("lowercase_required")
-            if isinstance(items, list):
-                return [str(x) for x in items]
-        except Exception:
+            if isinstance(data, dict):
+                return data
+        except (OSError, ValueError):
             pass
-    return list(DEFAULT_LOWERCASE_BRANDS)
+    return {}
+
+
+def colony_lowercase_brands() -> list[str]:
+    configured = brand_profile().get("lowercase_required")
+    env = os.environ.get("SCRIBE_BRAND_LOWERCASE", "").split(",")
+    declared = configured if isinstance(configured, list) else []
+    additions = (x.strip().lower() for x in [*declared, *env] if isinstance(x, str) and x.strip())
+    return list(dict.fromkeys([*DEFAULT_LOWERCASE_BRANDS, *additions]))
 
 
 def meter_proxy_url() -> str:
